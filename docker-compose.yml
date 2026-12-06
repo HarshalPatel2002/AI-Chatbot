@@ -1,0 +1,12 @@
+services:
+  chatbot:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file: .env          # CF_ACCOUNT_ID, CF_API_TOKEN, EXA_API (never baked into the image)
+    volumes:
+      - chatbot-data:/data  # SQLite databases survive restarts
+    restart: unless-stopped
+    # SQLite + per-session state => run a single replica.
+volumes:
+  chatbot-data:

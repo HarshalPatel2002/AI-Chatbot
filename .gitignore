@@ -1,0 +1,33 @@
+# Virtual environments
+genai/
+venv/
+.venv/
+
+# Secrets & Environment
+.streamlit/secrets.toml
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local storage & databases
+chat_storage/*.db
+chat_storage/*.db-shm
+chat_storage/*.db-wal
+chat_storage/*.pkl
+chat_storage/*.pkl.tmp
+chat_storage/*.migrated
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+.env
+*.zip
+.streamlit/secrets.toml
+.env
+__pycache__/

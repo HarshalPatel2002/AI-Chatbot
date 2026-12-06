@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+.streamlit/secrets.toml
+**/__pycache__
+*.pyc
+.venv
+venv
+chat_storage/*.db
+chat_storage/*.db-*
+tests
+scripts
+*.zip
