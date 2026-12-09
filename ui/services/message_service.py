@@ -1,5 +1,8 @@
 import streamlit as st
 
+from core.secrets import get_secret
+from core.tracing import build_trace_context
+
 from ui.config.constants import DEFAULT_FILE_PROMPT
 from ui.services.file_service import build_message_parts, process_uploads
 from ui.state.chat_state import persist_history
@@ -31,12 +34,17 @@ def queue_message(text, upload_files, warnings):
     )
     persist_history(thread_id)
 
+    # Snapshot the authenticated identity NOW, so the reply is always traced under the user who sent the message.
+    # Guests get trace=None and are never sent to LangSmith.
+    trace = build_trace_context(st.session_state.get("user"), thread_id, prompt_text, attachments, get_secret)
+
     st.session_state["pending"] = {
         "thread_id": thread_id,
         "content": content,
         "kwargs": kwargs,
         "image_data_uris": image_uris,
         "warnings": warnings,
+        "trace": trace.to_dict() if trace else None,
     }
     st.session_state["stop_requested"] = False
     st.session_state["is_generating"] = True

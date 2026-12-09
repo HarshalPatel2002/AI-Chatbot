@@ -1,9 +1,3 @@
-"""Runs the LangGraph chatbot and streams it into Streamlit placeholders.
-
-The graph runs in a worker thread and the Streamlit script polls a queue. Polling matters: Streamlit only
-interrupts a script when it touches the UI, so without it the Stop button could not interrupt a long node
-(deep research, image generation) until that node finished.
-"""
 import queue
 import threading
 import time
@@ -13,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from core.errors import user_facing_error
 from core.log import get_logger
+from core.tracing import run_with_tracing
 from main import chatbot
 from ui.config.constants import ROUTER_NODE_NAMES, STAGES
 from ui.utils.helpers import (
@@ -70,20 +65,26 @@ def purge_thread(scoped_thread_id: str) -> None:
         log.warning("Could not purge checkpoints.", exc_info=True)
 
 
-def _worker(events: "queue.Queue", cancel: threading.Event, human_message, config) -> None:
-    try:
+def _worker(events: "queue.Queue", cancel: threading.Event, human_message, config, trace=None) -> None:
+    def work(collector):
         for item in chatbot.stream(
             {"messages": [human_message]}, config=config, stream_mode=["messages", "updates"]
         ):
             if cancel.is_set():
+                collector.stopped = True
                 break
+            collector.feed(*item)
             events.put(("event", item))
+
+    try:
+        # trace=None (guest or tracing not configured) explicitly disables LangSmith for this run.
+        run_with_tracing(trace, work, ignore_nodes=ROUTER_NODE_NAMES)
         events.put(("done", None))
     except BaseException as exc:  # forwarded to the Streamlit thread and re-raised there
         events.put(("error", exc))
 
 
-def stream_reply(human_message, config, stage_placeholder, text_placeholder, progress=None):
+def stream_reply(human_message, config, stage_placeholder, text_placeholder, progress=None, trace=None):
     progress = progress if progress is not None else {}
     progress.update(text="", image_src=None)
     text_chunks: list[str] = []
@@ -147,7 +148,7 @@ def stream_reply(human_message, config, stage_placeholder, text_placeholder, pro
 
     events: queue.Queue = queue.Queue()
     cancel = threading.Event()
-    threading.Thread(target=_worker, args=(events, cancel, human_message, config), daemon=True).start()
+    threading.Thread(target=_worker, args=(events, cancel, human_message, config, trace), daemon=True).start()
     try:
         while True:
             try:

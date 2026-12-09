@@ -9,6 +9,7 @@ st.set_page_config(
 )
 
 from core.log import get_logger
+from core.tracing import TraceContext
 from ui.components.chat_display import render_assistant_message, render_user_message, render_welcome
 from ui.components.sidebar import render_sidebar
 from ui.components.voice_input import voice_mic
@@ -91,7 +92,9 @@ if st.session_state["is_generating"]:
         text_ph = st.empty()
         try:
             heal_thread(config)
-            reply = stream_reply(human_msg, config, stage_ph, text_ph, progress)
+            reply = stream_reply(
+                human_msg, config, stage_ph, text_ph, progress, trace=TraceContext.from_dict(pending.get("trace"))
+            )
         except Exception as exc:
             log.exception("Generation failed")
             stage_ph.empty()

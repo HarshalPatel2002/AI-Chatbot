@@ -1,8 +1,3 @@
-"""Executed in a subprocess by test_app_smoke.py. Runs app.py against stubbed Streamlit/LangGraph.
-
-Stubs are used because the real packages (and network) are not needed to catch import errors, typos and
-state-flow bugs in the UI layer. This does NOT replace manual testing in a real browser.
-"""
 import runpy
 import sys
 import types
@@ -99,4 +94,46 @@ try:
 except BaseException:
     pass
 assert ss["is_generating"] is False and ss["pending"] is None, "state not cleaned after interruption"
+# 5) A signed-in user's turn is traced under their email; a guest's turn is not.
+import os
+from contextlib import contextmanager
+
+os.environ["LANGSMITH_API_KEY"] = "test-key"
+calls = {"traceable": [], "context": []}
+
+def _traceable(**kw):
+    calls["traceable"].append(kw)
+    return lambda fn: fn
+
+@contextmanager
+def _ctx(**kw):
+    calls["context"].append(kw)
+    yield
+
+sys.modules["langsmith"] = SimpleNamespace(traceable=_traceable, tracing_context=_ctx)
+chatbot.stream.side_effect = lambda *a, **k: iter(events)
+from core.tracing import build_trace_context  # noqa: E402
+
+ss["user"] = {"user_id": "u1", "email": "Bob@Example.com"}
+runpy.run_path(f"{ROOT}/app.py", run_name="__main__")  # init_state reloads history for the new user
+tid = ss["thread_id"]
+trace = build_trace_context(ss["user"], tid, "hello there", [], lambda k, d="": os.environ.get(k, d))
+ss["pending"] = {"thread_id": tid, "content": "hello there", "kwargs": {"attachments": []}, "image_data_uris": [],
+                 "warnings": [], "trace": trace.to_dict()}
+ss["is_generating"] = True
+runpy.run_path(f"{ROOT}/app.py", run_name="__main__")
+assert calls["traceable"] and calls["traceable"][-1]["metadata"]["user_email"] == "bob@example.com", calls
+assert calls["traceable"][-1]["metadata"]["conversation_id"] == tid
+assert calls["context"][-1] == {"enabled": True}, calls
+
+n_traced = len(calls["traceable"])
+ss["user"] = None
+runpy.run_path(f"{ROOT}/app.py", run_name="__main__")
+tid = ss["thread_id"]
+ss["pending"] = {"thread_id": tid, "content": "guest q", "kwargs": {"attachments": []}, "image_data_uris": [],
+                 "warnings": [], "trace": None}
+ss["is_generating"] = True
+runpy.run_path(f"{ROOT}/app.py", run_name="__main__")
+assert len(calls["traceable"]) == n_traced, "guest turn must not create a traced run"
+assert calls["context"][-1] == {"enabled": False}, calls
 print("APP SMOKE OK")
