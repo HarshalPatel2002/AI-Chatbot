@@ -1,12 +1,6 @@
 import streamlit as st
 from langchain_core.messages import HumanMessage
 
-import os
-
-os.environ["LANGSMITH_TRACING"] = st.secrets["LANGSMITH_TRACING"]
-os.environ["LANGSMITH_API_KEY"] = st.secrets["LANGSMITH_API_KEY"]
-os.environ["LANGSMITH_PROJECT"] = st.secrets["LANGSMITH_PROJECT"]
-os.environ["LANGSMITH_ENDPOINT"] = st.secrets["LANGSMITH_ENDPOINT"]
 
 st.set_page_config(
     page_title="AI Chatbot",
