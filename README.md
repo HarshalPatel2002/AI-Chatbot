@@ -1,47 +1,101 @@
-# Multimodal AI Chatbot (Streamlit + LangGraph + Cloudflare Workers AI)
+# Multimodal AI Chatbot
 
-Text chat, document Q&A, image understanding, image generation, live web search and deep research, with accounts,
-saved conversations, three themes (Default / Day / Night) and browser voice input.
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://harshalpatelchatbot.streamlit.app/)
 
-## Run locally
+A multimodal AI chatbot built with **Streamlit**, **LangGraph** and **Cloudflare Workers AI**. It chats, reads documents, analyses images, generates images, searches the live web and runs deep research. A router picks the right tool for every message, so you just type what you want.
+
+**Live demo:** https://harshalpatelchatbot.streamlit.app/
+
+![Chatbot screenshot](docs/screenshot.png)
+
+---
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| **Smart routing** | An LLM router sends each message to the right pipeline. |
+| **Chat** | Conversation, coding, writing, maths and translation. |
+| **Image to text** | Upload images and ask for a summary, description or text extraction. |
+| **Document to text** | Upload PDF, DOCX or text files, then summarise them or ask questions. |
+| **Image generation** | Create images from a text prompt with FLUX.1 schnell. |
+| **Web search** | Answers with live results and clickable source cards. |
+| **Deep research** | Multi-source investigation that produces a longer, cited report. |
+| **Voice input** | Speak your question using the browser's speech recognition. |
+| **Accounts and saved chats** | Sign up with email and password to save conversations. Guests can chat without saving. |
+| **Stop button** | Interrupt a reply that is still generating. |
+| **Three themes** | Default, Day and Night. |
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    U["User<br/>text · voice · files"] --> UI["Streamlit UI<br/>app.py"]
+    UI --> R{"LangGraph router<br/>main.py"}
+
+    R -->|general question| T["Chat<br/>Qwen"]
+    R -->|draw or create an image| I["Image generation<br/>FLUX.1 schnell"]
+    R -->|needs live information| W["Web search<br/>Exa"]
+    R -->|complex research| D["Deep research<br/>Exa"]
+    R -->|image attached| IT["Image analysis<br/>Gemma vision"]
+    R -->|document attached| DT["Document analysis<br/>PDF · DOCX · TXT"]
+
+    T & I & W & D & IT & DT --> O["Streamed reply<br/>saved to chat history"]
+```
+
+---
+
+## Tech stack
+
+- **UI:** Streamlit with custom CSS and a custom voice component
+- **Orchestration:** LangGraph, LangChain
+- **Models:** Cloudflare Workers AI (text, vision and image)
+- **Search and research:** Exa
+- **Storage:** SQLite
+
+---
+
+## Run it locally
+
 ```bash
-pip install -r requirements.txt            # or requirements-dev.txt to run the tests
-cp .env.example .env                       # or use .streamlit/secrets.toml (see secrets.toml.example)
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create `.streamlit/secrets.toml`:
+
+```toml
+CF_ACCOUNT_ID = "your-cloudflare-account-id"
+CF_API_TOKEN  = "your-cloudflare-api-token"
+EXA_API       = "your-exa-api-key"
+```
+
+Then start the app:
+
+```bash
 streamlit run app.py
 ```
-Pin exact versions for reproducible builds: `pip freeze > requirements.lock` (or `uv pip compile`) on a machine where the app runs.
 
-## Run with Docker
-```bash
-docker compose up --build                  # reads secrets from .env, stores databases in the chatbot-data volume
-```
-Single replica only (SQLite + per-session state).
+Never commit your secrets file.
 
-## Tests
-```bash
-python -m unittest discover -s tests -t .  # or: pytest
-```
-Tests use a temporary data directory; they never touch real databases.
-`tests/test_app_smoke.py` runs `app.py` against stubbed Streamlit/LangGraph, so it catches wiring errors but is no
-substitute for trying the app in a browser.
+---
 
-## Layout
-- `main.py` router + graph, `models.py` Cloudflare clients, `subgraph/*` one pipeline per capability
-- `core/*` pure, unit-tested helpers (text, routing, media, errors, logging, paths)
-- `chat_storage/storage_service.py` accounts + JSON history; `scripts/migrate_pickle_history.py` for old databases
-- `ui/styles/themes.py` the only place colours are defined; `ui/styles/custom_css.py` uses `var(--token)` only
-- `ui/voice_mic_component/index.html` the only copy of the voice widget
+## Deploy on Streamlit Community Cloud
 
-## Configuration
-| Variable | Purpose |
-|---|---|
-| `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `EXA_API` | credentials (env or `st.secrets`) |
-| `CF_TEXT_MODEL`, `CF_VISION_MODEL`, `CF_IMAGE_MODEL` | override model ids without code changes |
-| `CHATBOT_DATA_DIR` | where SQLite files live (`/data` in Docker) |
-| `MAX_HISTORY_CHARS` | context budget sent to the text model (default 120000) |
-| `LOG_LEVEL` | logging verbosity |
+1. Push the repository to GitHub.
+2. On [share.streamlit.io](https://share.streamlit.io), create a new app and choose `app.py` as the main file.
+3. Open **Settings → Secrets** and paste the three keys above.
+4. Deploy.
 
-## Upgrading an existing install
-Old conversations were pickled. Runtime no longer loads pickle. To keep them:
-`python scripts/migrate_pickle_history.py --i-trust-this-database path/to/chatbot.db` (only on a database you created).
-Existing passwords keep working and are re-hashed with the stronger setting on next login.
+Streamlit Cloud's disk is temporary, so accounts and saved chats can reset when the app restarts.
+
+---
+
+## Author
+
+Built by Harshal Patel.
