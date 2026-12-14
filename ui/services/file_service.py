@@ -4,7 +4,7 @@ from ui.utils.helpers import extract_text, file_ext, to_data_uri
 
 
 def process_uploads(files):
-    attachments, doc_blocks, image_uris, warnings = [], [], [], []
+    attachments, doc_blocks, image_uris, doc_files, warnings = [], [], [], [], []   
     budget = MAX_TOTAL_DOC_CHARS
 
     for upload in files:
@@ -40,11 +40,12 @@ def process_uploads(files):
 
             doc_blocks.append(f"[Attached File: {name}]\n{text}")
             attachments.append({"name": name, "ext": ext, "size": size, "kind": "doc", "mime": upload.type or ""})
+            doc_files.append({"name": name, "bytes": data})
             continue
 
         warnings.append(f"Skipped unsupported file: {name}")
 
-    return attachments, doc_blocks, image_uris, warnings
+    return attachments, doc_blocks, image_uris, doc_files, warnings
 
 
 def build_message_parts(prompt_text, doc_blocks, attachments):

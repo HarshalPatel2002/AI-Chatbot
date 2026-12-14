@@ -11,7 +11,8 @@ from state import State
 
 def generate_img(state: State):
     prompt = latest_question(state)
-    img_bytes = img_model.generate(prompt=prompt)
+    # img_bytes = img_model.generate(prompt=prompt)
+    img_bytes = img_model.invoke(prompt)
     mime = sniff_image_mime(img_bytes)  # Workers AI may return JPEG or PNG; never assume
     data_uri = f"data:{mime};base64,{base64.b64encode(img_bytes).decode('ascii')}"
     return {"messages": [AIMessage(content="", additional_kwargs={"data_uri": data_uri, "prompt_used": prompt})]}

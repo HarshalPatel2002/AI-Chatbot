@@ -10,7 +10,7 @@ from ui.utils.helpers import clean_title
 
 
 def queue_message(text, upload_files, warnings):
-    attachments, doc_blocks, image_uris, file_warnings = process_uploads(upload_files)
+    attachments, doc_blocks, image_uris, doc_files, file_warnings = process_uploads(upload_files)
     warnings = list(warnings) + file_warnings
     clean_msg = text.strip()
 
@@ -20,7 +20,7 @@ def queue_message(text, upload_files, warnings):
         return
 
     prompt_text = clean_msg or DEFAULT_FILE_PROMPT
-    content, kwargs = build_message_parts(prompt_text, doc_blocks, attachments)
+    content, kwargs = build_message_parts(prompt_text, [], attachments)
 
     thread_id = st.session_state["thread_id"]
     if thread_id not in st.session_state["chat_threads"]:
@@ -42,10 +42,11 @@ def queue_message(text, upload_files, warnings):
         "thread_id": thread_id,
         "content": content,
         "kwargs": kwargs,
-        "image_data_uris": image_uris,
+        "images": image_uris,      
+        "docs": doc_files,
         "warnings": warnings,
         "trace": trace.to_dict() if trace else None,
-    }
+        }
     st.session_state["stop_requested"] = False
     st.session_state["is_generating"] = True
     st.rerun()

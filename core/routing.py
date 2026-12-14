@@ -1,7 +1,7 @@
 """Pure routing helpers (no LangChain imports, so they are unit-testable)."""
 import re
 
-ROUTES = ("text_to_text", "text_to_image", "web_search", "deep_research")
+ROUTES = ("text_to_text", "text_to_image", "web_search", "deep_research", "img_to_text", "doc_to_text")
 DEFAULT_ROUTE = "text_to_text"
 _ALIASES = {"normal": "text_to_text"}
 _ROUTE_RE = re.compile(r"text_to_image|text_to_text|web_search|deep_research|normal")

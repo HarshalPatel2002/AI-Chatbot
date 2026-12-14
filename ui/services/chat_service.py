@@ -65,10 +65,10 @@ def purge_thread(scoped_thread_id: str) -> None:
         log.warning("Could not purge checkpoints.", exc_info=True)
 
 
-def _worker(events: "queue.Queue", cancel: threading.Event, human_message, config, trace=None) -> None:
+def _worker(events: "queue.Queue", cancel: threading.Event, graph_input: dict, config, trace=None) -> None:
     def work(collector):
         for item in chatbot.stream(
-            {"messages": [human_message]}, config=config, stream_mode=["messages", "updates"]
+            graph_input, config=config, stream_mode=["messages", "updates"]
         ):
             if cancel.is_set():
                 collector.stopped = True
@@ -84,7 +84,7 @@ def _worker(events: "queue.Queue", cancel: threading.Event, human_message, confi
         events.put(("error", exc))
 
 
-def stream_reply(human_message, config, stage_placeholder, text_placeholder, progress=None, trace=None):
+def stream_reply(graph_input, config, stage_placeholder, text_placeholder, progress=None, trace=None):
     progress = progress if progress is not None else {}
     progress.update(text="", image_src=None)
     text_chunks: list[str] = []
@@ -148,7 +148,7 @@ def stream_reply(human_message, config, stage_placeholder, text_placeholder, pro
 
     events: queue.Queue = queue.Queue()
     cancel = threading.Event()
-    threading.Thread(target=_worker, args=(events, cancel, human_message, config, trace), daemon=True).start()
+    threading.Thread(target=_worker, args=(events, cancel, graph_input, config, trace), daemon=True).start()
     try:
         while True:
             try:

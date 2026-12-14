@@ -85,11 +85,15 @@ if st.session_state["is_generating"]:
     config = {
         "configurable": {
             "thread_id": f"{current_user_id()}:{pending['thread_id']}",
-            # Passed via config (not message content) so image data never lands in the checkpoint database.
-            "image_data_uris": pending.get("image_data_uris") or [],
+           
         }
     }
     human_msg = HumanMessage(content=pending["content"], additional_kwargs=pending["kwargs"])
+    graph_input = {  
+        "messages": [human_msg],
+        "images": pending.get("images") or [],
+        "docs": pending.get("docs") or [],
+    }
     progress: dict = {}
     reply = None
 
@@ -100,7 +104,7 @@ if st.session_state["is_generating"]:
         try:
             heal_thread(config)
             reply = stream_reply(
-                human_msg, config, stage_ph, text_ph, progress, trace=TraceContext.from_dict(pending.get("trace"))
+                graph_input, config, stage_ph, text_ph, progress, trace=TraceContext.from_dict(pending.get("trace"))  # <-- UPDATED HERE
             )
         except Exception as exc:
             log.exception("Generation failed")

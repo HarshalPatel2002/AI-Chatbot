@@ -5,7 +5,7 @@ ACCEPTED_FILE_TYPES = ["pdf", "docx", "txt", "csv", "md", "png", "jpg", "jpeg", 
 DEFAULT_FILE_PROMPT = "Analyze the attached file(s)."
 
 ROUTER_NODE_NAMES = {"router", "route", "classifier", "intent_router", "decide_route"}
-ROUTE_TOKENS = {"normal", "text_to_text", "text_to_image", "web_search", "deep_research"}
+ROUTE_TOKENS = {"normal", "text_to_text", "text_to_image", "web_search", "deep_research", "img_to_text", "doc_to_text"}
 
 MAX_CHARS_PER_FILE = 40_000
 MAX_TOTAL_DOC_CHARS = 80_000
@@ -36,6 +36,8 @@ STAGES = {
     "text_to_image": ("stage-image", "🎨 FLUX.1 — Generating image..."),
     "web_search": ("stage-web", "🌐 Web Search — Gathering live results..."),
     "text_to_text": ("stage-think", "⚡ Thinking..."),
+    "img_to_text": ("stage-think", "🖼️ Gemma — Analysing image..."),
+    "doc_to_text": ("stage-think", "📄 Reading document..."),
 }
 
 AI_TAG_HTML = '<div class="ai-identity-tag"><span class="status-dot"></span> Chatbot</div>'
