@@ -3,14 +3,12 @@ from langchain_core.messages import HumanMessage
 
 import os
 
-# os.environ["LANGSMITH_TRACING"] = st.secrets["LANGSMITH_TRACING"]
-import os
-import streamlit as st
+os.environ["LANGSMITH_TRACING"] = st.secrets["LANGSMITH_TRACING"]
 
-for key in ("LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT", "LANGSMITH_ENDPOINT"):
-    val = st.secrets.get(key) or os.getenv(key)
-    if val is not None:
-        os.environ[key] = str(val).lower() if isinstance(val, bool) else str(val)
+# for key in ("LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT", "LANGSMITH_ENDPOINT"):
+#     val = st.secrets.get(key) or os.getenv(key)
+#     if val is not None:
+#         os.environ[key] = str(val).lower() if isinstance(val, bool) else str(val)
 os.environ["LANGSMITH_API_KEY"] = st.secrets["LANGSMITH_API_KEY"]
 os.environ["LANGSMITH_PROJECT"] = st.secrets["LANGSMITH_PROJECT"]
 os.environ["LANGSMITH_ENDPOINT"] = st.secrets["LANGSMITH_ENDPOINT"]
