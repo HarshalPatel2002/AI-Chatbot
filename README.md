@@ -6,7 +6,7 @@ A multimodal AI chatbot built with **Streamlit**, **LangGraph** and **Cloudflare
 
 **Live demo:** https://harshalpatelchatbot.streamlit.app/
 
-![Chatbot screenshot](docs/screenshot.png)
+<img src="docs/screenshot.png" alt="Chatbot screenshot" width="600" />
 
 ---
 
